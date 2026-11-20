@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# AdMob / IAB app-ads.txt must be crawlable.
+User-agent: Mediapartners-Google
+Allow: /
