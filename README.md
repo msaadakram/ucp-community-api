@@ -48,6 +48,7 @@ while community routes keep working.
 | POST | `/api/ext/earn/generate` | 10/m | `{userId}` → `{shortUrl}` direct claim link |
 | GET | `/api/ext/earn/verify/:token?key=` | 30/m | claims credits → `{success, credits}` |
 | GET | `/api/ext/earn/credits/:userId` | — | earn balance |
+| POST | `/api/ext/install/register` | 10/m | first-install registration `{email, password}` → 201 `{ok}` (scrypt-hashed, idempotent) |
 | POST | `/api/ext/admin/login` | — | `{username, password}` → `{token}` (24h) |
 | POST | `/api/ext/admin/logout` | — | revoke Bearer token |
 | GET | `/api/ext/admin/sessions[ /:id]` | admin | paged cookie sessions (list hides jars) |
@@ -60,8 +61,18 @@ while community routes keep working.
 | GET | `/api/ext/admin/migrate-preview?dry=1` | cookie | bump-credits dry-run, `dry=0` executes |
 
 Extension rate limits (in-memory per instance): (write 30/m, read 60/m,
-earn-generate 10/m, earn-verify 30/m — per-instance, same caveat as the
-community limiter).
+earn-generate 10/m, earn-verify 30/m, install-register 10/m — per-instance,
+same caveat as the community limiter).
+
+### First-install registration (`POST /api/ext/install/register`)
+
+The Flutter app's one-time setup screen (fresh installs only) posts the
+university email and an **app-specific password chosen by the user** — never
+the Microsoft/portal password. Stored in Mongo (`app_installs` collection)
+as a scrypt `salt:hash`, unique per email. Idempotent: re-installing with
+the same email returns the same `{ok: true}`, never overwrites the stored
+hash, and never reveals whether the email was already registered. Existing
+installs (anyone with a saved session) never see the screen.
 
 ## Admin control panel (`/admin`)
 
@@ -95,7 +106,7 @@ Session travels as header `x-ucp-session` (query `?session_id=` also works).
 ```bash
 cp .env.example .env   # fill SUPABASE_URL + SERVICE_ROLE key (+ MONGODB_URI for /api/ext/*)
 npm install
-npm test               # 35 tests (16 community + 19 ext), no network
+npm test               # 72 tests (community + ext + install), no network
 npm run dev            # → http://localhost:3000
 ```
 
