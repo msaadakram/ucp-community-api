@@ -1,8 +1,7 @@
 /* First-install registration (POST /api/ext/install/register).
  * Offline: the Mongo models are mocked with an in-memory store.
  * Covers: API-key gate, validation, plaintext storage at rest, legacy
- * hash upgrade, and the idempotent re-install behaviour (never
- * overwrites the password). */
+ * hash upgrade, and re-install UPDATING the stored password in place. */
 
 jest.mock('../lib/ext/models-misc', () => {
   const installs = new Map();
@@ -117,21 +116,19 @@ describe('POST /api/ext/install/register', () => {
     expect(rec.platform).toBe('android');
   });
 
-  test('re-install is idempotent: same response, password NOT overwritten', async () => {
+  test('re-install is idempotent response-wise and UPDATES the stored password', async () => {
     await post({ email: 'dup@ucp.edu.pk', password: 'original-pass-1' });
-    const before = __installs.get('dup@ucp.edu.pk').password;
 
     const second = await post({ email: 'dup@ucp.edu.pk', password: 'different-pass-2' });
     expect(second.status).toBe(201);
     expect(second.json).toEqual({ ok: true });
 
     const after = __installs.get('dup@ucp.edu.pk');
-    expect(after.password).toBe(before);
-    expect(after.password).toBe('original-pass-1');
+    expect(after.password).toBe('different-pass-2');
     expect(__installs.size).toBe(1);
   });
 
-  test('upgrades a legacy hash-only row when the password verifies', async () => {
+  test('upgrades a legacy hash-only row to plaintext on re-install', async () => {
     __installs.set('legacy@ucp.edu.pk', {
       _id: 'legacy-1',
       email: 'legacy@ucp.edu.pk',
@@ -146,7 +143,7 @@ describe('POST /api/ext/install/register', () => {
     expect(__installs.get('legacy@ucp.edu.pk').password).toBe('legacy-pass-1');
   });
 
-  test('never overwrites a legacy row with a non-matching password', async () => {
+  test('re-install on a legacy row replaces it with the newly entered password', async () => {
     __installs.set('legacy2@ucp.edu.pk', {
       _id: 'legacy-2',
       email: 'legacy2@ucp.edu.pk',
@@ -154,6 +151,6 @@ describe('POST /api/ext/install/register', () => {
     });
 
     await post({ email: 'legacy2@ucp.edu.pk', password: 'wrong-pass-2' });
-    expect(__installs.get('legacy2@ucp.edu.pk').password).toBeUndefined();
+    expect(__installs.get('legacy2@ucp.edu.pk').password).toBe('wrong-pass-2');
   });
 });

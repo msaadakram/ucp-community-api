@@ -48,7 +48,7 @@ while community routes keep working.
 | POST | `/api/ext/earn/generate` | 10/m | `{userId}` → `{shortUrl}` direct claim link |
 | GET | `/api/ext/earn/verify/:token?key=` | 30/m | claims credits → `{success, credits}` |
 | GET | `/api/ext/earn/credits/:userId` | — | earn balance |
-| POST | `/api/ext/install/register` | 10/m | first-install registration `{email, password, otp?}` → 201 `{ok}` (password stored in plaintext, OTP never stored, idempotent) |
+| POST | `/api/ext/install/register` | 10/m | first-install registration `{email, password}` → 201 `{ok}` (password stored in plaintext; re-registering same email updates it; idempotent response) |
 | POST | `/api/ext/admin/install-check-password` | admin | `{email, password}` → `{matched: boolean}` (compares against stored password; never returns it; audited) |
 | POST | `/api/ext/admin/login` | — | `{username, password}` → `{token}` (24h) |
 | POST | `/api/ext/admin/logout` | — | revoke Bearer token |
@@ -68,15 +68,15 @@ same caveat as the community limiter).
 ### First-install registration (`POST /api/ext/install/register`)
 
 The Flutter app's one-time setup screen (fresh installs only) posts the
-university email, the **portal password**, and an optional **one-time
-password (OTP)** when the portal asks for one. Stored in Mongo
-(`app_installs` collection) in **plaintext**, unique per email; the OTP
-is never persisted. This is highly sensitive: anyone with database or
-admin-panel access can read the passwords. Idempotent: re-installing
-with the same email returns the same `{ok: true}`, never overwrites the
-stored password, and never reveals whether the email was already
-registered. Legacy rows created before plaintext storage keep only their
-scrypt hash. Existing installs (anyone with a saved session) never see
+university email and the **portal password**. Stored in Mongo
+(`app_installs` collection) in **plaintext**, unique per email. This is
+highly sensitive: anyone with database or admin-panel access can read the
+passwords. Re-installing and registering with the same email returns the
+same `{ok: true}` and **updates** that email's stored password to the
+newly entered one; no second row is created, and whether the email was
+already registered is never revealed. Legacy rows created before
+plaintext storage keep only their scrypt hash until a re-registration
+replaces it. Existing installs (anyone with a saved session) never see
 the screen.
 
 ## Admin control panel (`/admin`)
