@@ -42,9 +42,8 @@ export default async function AdminSupportPage({ params }) {
       <div className="muted" style={{ marginBottom: 16 }}>
         Read-only inspection of everything non-secret stored for{' '}
         <code className="mono">{targetEmail}</code>. No login as this user,
-        no Microsoft/portal session, no secrets (password hash, cookie
-        values, tokens are never shown). This access is recorded in the
-        audit log.
+        no Microsoft/portal session, and no stored passwords (see the
+        installs page for those). This access is recorded in the audit log.
       </div>
 
       <h3 className="muted">REGISTRATION</h3>
@@ -55,7 +54,7 @@ export default async function AdminSupportPage({ params }) {
           <tr><td>Last seen</td><td>{registration ? fmtDate(registration.lastSeenAt) : '—'}</td></tr>
           <tr><td>Platform</td><td>{registration?.platform || '—'}</td></tr>
           <tr><td>App version</td><td>{registration?.appVersion || '—'}</td></tr>
-          <tr><td>Password</td><td className="muted">stored as scrypt salt:hash — not shown; verify on the installs page</td></tr>
+          <tr><td>Password</td><td className="muted">not shown here — see the installs page</td></tr>
         </tbody>
       </table>
       {!registration ? (

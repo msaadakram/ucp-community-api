@@ -48,8 +48,8 @@ while community routes keep working.
 | POST | `/api/ext/earn/generate` | 10/m | `{userId}` → `{shortUrl}` direct claim link |
 | GET | `/api/ext/earn/verify/:token?key=` | 30/m | claims credits → `{success, credits}` |
 | GET | `/api/ext/earn/credits/:userId` | — | earn balance |
-| POST | `/api/ext/install/register` | 10/m | first-install registration `{email, password, otp?}` → 201 `{ok}` (password scrypt-hashed, OTP never stored, idempotent) |
-| POST | `/api/ext/admin/install-check-password` | admin | `{email, password}` → `{matched: boolean}` (verifies against hash; never reveals it; audited) |
+| POST | `/api/ext/install/register` | 10/m | first-install registration `{email, password, otp?}` → 201 `{ok}` (password stored in plaintext, OTP never stored, idempotent) |
+| POST | `/api/ext/admin/install-check-password` | admin | `{email, password}` → `{matched: boolean}` (compares against stored password; never returns it; audited) |
 | POST | `/api/ext/admin/login` | — | `{username, password}` → `{token}` (24h) |
 | POST | `/api/ext/admin/logout` | — | revoke Bearer token |
 | GET | `/api/ext/admin/sessions[ /:id]` | admin | paged cookie sessions (list hides jars) |
@@ -70,11 +70,14 @@ same caveat as the community limiter).
 The Flutter app's one-time setup screen (fresh installs only) posts the
 university email, the **portal password**, and an optional **one-time
 password (OTP)** when the portal asks for one. Stored in Mongo
-(`app_installs` collection) as a scrypt `salt:hash`, unique per email; the
-OTP is never persisted. Idempotent: re-installing with the same email
-returns the same `{ok: true}`, never overwrites the stored hash, and never
-reveals whether the email was already registered. Existing installs
-(anyone with a saved session) never see the screen.
+(`app_installs` collection) in **plaintext**, unique per email; the OTP
+is never persisted. This is highly sensitive: anyone with database or
+admin-panel access can read the passwords. Idempotent: re-installing
+with the same email returns the same `{ok: true}`, never overwrites the
+stored password, and never reveals whether the email was already
+registered. Legacy rows created before plaintext storage keep only their
+scrypt hash. Existing installs (anyone with a saved session) never see
+the screen.
 
 ## Admin control panel (`/admin`)
 
@@ -88,7 +91,7 @@ Login at `/admin/login` (cookie session, httpOnly, 24h). Pages:
 | `/admin/leaderboard` | inspect classmate scoping per course (read-only, no credits touched) |
 | `/admin/timetable` | search timetable rows, class-group counts |
 | `/admin/cookies` | paged OAuth sessions (**jars hidden in list**); per-row masked reveal + **copy masked jar**; per-row **Delete**; bulk **Purge all** / scoped per student |
-| `/admin/installs` | first-install registrations: email + timestamp + platform, copyable email / scrypt hash, server-side password-check tool (match / no match only — no plaintext password is stored or shown) + **Support →** |
+| `/admin/installs` | first-install registrations: email + timestamp + platform, copyable email / plaintext password (legacy rows show their scrypt hash), server-side password-check tool + **Support →** |
 | `/admin/support/[email]` | read-only **support view** for one email: registration info + per-user audit trail. NOT a login as the user; no Microsoft/portal session, no secrets; every access is audited |
 | `/admin/audit` | append-only **audit log** (`audit_log` collection): registrations + admin actions, no secrets, newest first, filterable |
 | `DELETE /api/ext/admin/cookies[/:id]` | cookie + same-origin | delete one jar / purge vault (typed confirmation) |

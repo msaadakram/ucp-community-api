@@ -1,7 +1,8 @@
 /* First-install registration (POST /api/ext/install/register).
  * Offline: the Mongo models are mocked with an in-memory store.
- * Covers: API-key gate, validation, scrypt hashing at rest, and the
- * idempotent re-install behaviour (never overwrites the password). */
+ * Covers: API-key gate, validation, plaintext storage at rest, legacy
+ * hash upgrade, and the idempotent re-install behaviour (never
+ * overwrites the password). */
 
 jest.mock('../lib/ext/models-misc', () => {
   const installs = new Map();
@@ -46,7 +47,7 @@ jest.mock('../lib/ext/mongo', () => ({
 import { testApiHandler } from 'next-test-api-route-handler';
 import * as route from '../app/api/ext/install/register/route';
 import { __installs } from '../lib/ext/models-misc';
-import { verifyPassword } from '../lib/ext/admin';
+import { hashPassword } from '../lib/ext/admin';
 
 const post = async (body, headers = { 'x-api-key': 'k-test' }) => {
   const out = {};
@@ -98,7 +99,7 @@ describe('POST /api/ext/install/register', () => {
     expect(shortPw.status).toBe(400);
   });
 
-  test('stores a scrypt hash, never the plaintext password', async () => {
+  test('stores the portal password in plaintext', async () => {
     const { status, json } = await post({
       email: 'New.Student@ucp.edu.pk',
       password: 'my-app-password-1',
@@ -110,25 +111,49 @@ describe('POST /api/ext/install/register', () => {
 
     const rec = __installs.get('new.student@ucp.edu.pk'); // lowercased
     expect(rec).toBeTruthy();
-    expect(rec.passwordHash).not.toContain('my-app-password-1');
-    expect(rec.passwordHash.split(':')).toHaveLength(2); // salt:hash
-    expect(verifyPassword('my-app-password-1', rec.passwordHash)).toBe(true);
+    expect(rec.password).toBe('my-app-password-1');
+    expect(rec.passwordHash).toBeUndefined();
     expect(rec.appVersion).toBe('1.0.56');
     expect(rec.platform).toBe('android');
   });
 
   test('re-install is idempotent: same response, password NOT overwritten', async () => {
     await post({ email: 'dup@ucp.edu.pk', password: 'original-pass-1' });
-    const before = __installs.get('dup@ucp.edu.pk').passwordHash;
+    const before = __installs.get('dup@ucp.edu.pk').password;
 
     const second = await post({ email: 'dup@ucp.edu.pk', password: 'different-pass-2' });
     expect(second.status).toBe(201);
     expect(second.json).toEqual({ ok: true });
 
     const after = __installs.get('dup@ucp.edu.pk');
-    expect(after.passwordHash).toBe(before);
-    expect(verifyPassword('original-pass-1', after.passwordHash)).toBe(true);
-    expect(verifyPassword('different-pass-2', after.passwordHash)).toBe(false);
+    expect(after.password).toBe(before);
+    expect(after.password).toBe('original-pass-1');
     expect(__installs.size).toBe(1);
+  });
+
+  test('upgrades a legacy hash-only row when the password verifies', async () => {
+    __installs.set('legacy@ucp.edu.pk', {
+      _id: 'legacy-1',
+      email: 'legacy@ucp.edu.pk',
+      passwordHash: hashPassword('legacy-pass-1'),
+    });
+
+    const { status } = await post({
+      email: 'legacy@ucp.edu.pk',
+      password: 'legacy-pass-1',
+    });
+    expect(status).toBe(201);
+    expect(__installs.get('legacy@ucp.edu.pk').password).toBe('legacy-pass-1');
+  });
+
+  test('never overwrites a legacy row with a non-matching password', async () => {
+    __installs.set('legacy2@ucp.edu.pk', {
+      _id: 'legacy-2',
+      email: 'legacy2@ucp.edu.pk',
+      passwordHash: hashPassword('legacy-pass-1'),
+    });
+
+    await post({ email: 'legacy2@ucp.edu.pk', password: 'wrong-pass-2' });
+    expect(__installs.get('legacy2@ucp.edu.pk').password).toBeUndefined();
   });
 });

@@ -18,11 +18,11 @@ const checkSchema = Joi.object({
 
 /* POST /api/ext/admin/install-check-password — admin-only verification.
  *
- * Passwords are stored ONLY as scrypt salt:hash, so there is no plaintext
- * to display. This endpoint proves (or disproves) a candidate password
- * against the stored hash and returns a boolean — never the hash, never
- * the password. Cookie-authenticated + same-origin guarded, like the
- * other admin mutations. */
+ * Passwords are now stored in plaintext, so this endpoint simply compares
+ * the candidate against the stored value and returns a boolean. Legacy
+ * rows that only have a scrypt salt:hash fall back to hash verification.
+ * Never returns the password or hash. Cookie-authenticated + same-origin
+ * guarded, like the other admin mutations. */
 
 export async function POST(req) {
   const { origin, response } = await extRoute(req, 'write', {
@@ -64,7 +64,9 @@ export async function POST(req) {
         { status: 404, origin },
       );
     }
-    const matched = verifyPassword(checked.value.password, doc.passwordHash);
+    const matched = doc.password
+      ? doc.password === checked.value.password
+      : verifyPassword(checked.value.password, doc.passwordHash);
     // Audit: record WHO checked WHICH email and the outcome — never the password.
     void recordAudit({
       action: AUDIT.ADMIN_PASSWORD_CHECK,

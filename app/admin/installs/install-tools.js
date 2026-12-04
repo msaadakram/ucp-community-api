@@ -1,8 +1,7 @@
 'use client';
 
 /* Small client islands for the installs page: copy-to-clipboard buttons
- * and the password-check form (which never sends a password to the page
- * HTML — only a POST to the guarded verification endpoint). */
+ * and the guarded password-check form. */
 
 import { useState } from 'react';
 
@@ -55,8 +54,8 @@ export function PasswordCheckForm() {
       } else {
         setResult(
           body.matched
-            ? '✅ Password matches the stored hash.'
-            : '❌ Password does NOT match the stored hash.',
+            ? '✅ Password matches the stored password.'
+            : '❌ Password does NOT match the stored password.',
         );
       }
     } catch (_) {

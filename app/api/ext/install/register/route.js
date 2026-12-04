@@ -12,9 +12,10 @@ export const runtime = 'nodejs';
  * the setup screen only before any saved session/install flag exists).
  * Collects the university email, the portal password, and an optional
  * one-time password (OTP) when the portal requires one. The password is
- * stored as a scrypt hash; the OTP is accepted for contract parity but is
- * never persisted. The endpoint is idempotent per email and never reveals
- * whether the email was already registered.
+ * stored in plaintext so it can be read back from the admin panel; the
+ * OTP is accepted for contract parity but is never persisted. The
+ * endpoint is idempotent per email and never reveals whether the email
+ * was already registered.
  *
  * Auth: x-api-key (same public app key as the other ext endpoints).
  * Body: { email, password, otp?, appVersion?, platform? }

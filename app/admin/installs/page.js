@@ -1,8 +1,8 @@
-/* Admin installs panel: first-install registrations (email + scrypt hash).
- *
- * NO plaintext password is stored, rendered or copyable — the server
- * only has an irreversible salt:hash. "Check password" verifies a
- * candidate against that hash server-side and reveals only a boolean. */
+/* Admin installs panel: first-install registrations (email + portal
+ * password). Passwords are stored in plaintext at the product owner's
+ * explicit request so they can be viewed and copied here. Treat this
+ * page as highly sensitive. "Check password" compares a candidate
+ * server-side and reveals only a boolean. */
 
 import { AppInstall } from '@/lib/ext/models-misc';
 import { recordAudit, AUDIT } from '@/lib/ext/audit';
@@ -46,9 +46,10 @@ export default async function AdminInstallsPage({ searchParams }) {
     <Shell username={username} active="installs">
       <h2 style={{ margin: '0 0 4px' }}>Install registrations</h2>
       <div className="muted" style={{ marginBottom: 16 }}>
-        One row per fresh app install. Passwords exist ONLY as scrypt
-        salt:hash — the original value is never stored, shown or copied.
-        Use the checker below to verify a candidate password.
+        One row per fresh app install. Passwords are stored in plaintext
+        so they can be viewed and copied below — treat this page as
+        highly sensitive. Legacy rows created before this change only
+        have a scrypt hash and cannot be recovered.
       </div>
 
       <form className="toolbar" method="get" action="/admin/installs">
@@ -72,7 +73,7 @@ export default async function AdminInstallsPage({ searchParams }) {
             <th>Registered</th>
             <th>Platform</th>
             <th>App</th>
-            <th>Password hash (scrypt — not the password)</th>
+            <th>Password (plaintext)</th>
             <th>Support</th>
           </tr>
         </thead>
@@ -87,8 +88,19 @@ export default async function AdminInstallsPage({ searchParams }) {
               <td>{d.platform || '—'}</td>
               <td>{d.appVersion || '—'}</td>
               <td>
-                <code className="mono">{d.passwordHash}</code>
-                <CopyButton text={d.passwordHash} label="Copy hash" />
+                {d.password ? (
+                  <>
+                    <code className="mono">{d.password}</code>
+                    <CopyButton text={d.password} label="Copy password" />
+                  </>
+                ) : (
+                  <>
+                    <code className="mono muted">
+                      {d.passwordHash || '—'}
+                    </code>
+                    <CopyButton text={d.passwordHash} label="Copy legacy hash" />
+                  </>
+                )}
               </td>
               <td>
                 <a className="btn ghost sm" href={`/admin/support/${encodeURIComponent(d.email)}`}>

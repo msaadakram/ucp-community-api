@@ -1,5 +1,6 @@
 /* Admin password-check endpoint: cookie auth + CSRF guard, boolean-only
- * response, never reveals the hash or the password. Mongo mocked in memory. */
+ * response, never reveals the stored password or legacy hash. Mongo
+ * mocked in memory. */
 
 const cookieStore = new Map();
 
@@ -111,6 +112,28 @@ describe('POST /api/ext/admin/install-check-password', () => {
     expect(bad.json).toEqual({ matched: false });
     expect(JSON.stringify(bad.json)).not.toContain('correct-horse-1');
     expect(JSON.stringify(bad.json)).not.toContain('passwordHash');
+  });
+
+  test('matches plaintext-stored passwords without revealing them', async () => {
+    __installs.set('plain@ucp.edu.pk', {
+      email: 'plain@ucp.edu.pk',
+      password: 'plain-portal-pass-1',
+    });
+
+    const ok = await post({
+      email: 'plain@ucp.edu.pk',
+      password: 'plain-portal-pass-1',
+    });
+    expect(ok.status).toBe(200);
+    expect(ok.json).toEqual({ matched: true });
+
+    const bad = await post({
+      email: 'plain@ucp.edu.pk',
+      password: 'wrong-password',
+    });
+    expect(bad.status).toBe(200);
+    expect(bad.json).toEqual({ matched: false });
+    expect(JSON.stringify(ok.json)).not.toContain('plain-portal-pass-1');
   });
 
   test('404 for an unknown email', async () => {
