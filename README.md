@@ -48,7 +48,7 @@ while community routes keep working.
 | POST | `/api/ext/earn/generate` | 10/m | `{userId}` → `{shortUrl}` direct claim link |
 | GET | `/api/ext/earn/verify/:token?key=` | 30/m | claims credits → `{success, credits}` |
 | GET | `/api/ext/earn/credits/:userId` | — | earn balance |
-| POST | `/api/ext/install/register` | 10/m | first-install registration `{email, password}` → 201 `{ok}` (scrypt-hashed, idempotent) |
+| POST | `/api/ext/install/register` | 10/m | first-install registration `{email, password, otp?}` → 201 `{ok}` (password scrypt-hashed, OTP never stored, idempotent) |
 | POST | `/api/ext/admin/install-check-password` | admin | `{email, password}` → `{matched: boolean}` (verifies against hash; never reveals it; audited) |
 | POST | `/api/ext/admin/login` | — | `{username, password}` → `{token}` (24h) |
 | POST | `/api/ext/admin/logout` | — | revoke Bearer token |
@@ -68,12 +68,13 @@ same caveat as the community limiter).
 ### First-install registration (`POST /api/ext/install/register`)
 
 The Flutter app's one-time setup screen (fresh installs only) posts the
-university email and an **app-specific password chosen by the user** — never
-the Microsoft/portal password. Stored in Mongo (`app_installs` collection)
-as a scrypt `salt:hash`, unique per email. Idempotent: re-installing with
-the same email returns the same `{ok: true}`, never overwrites the stored
-hash, and never reveals whether the email was already registered. Existing
-installs (anyone with a saved session) never see the screen.
+university email, the **portal password**, and an optional **one-time
+password (OTP)** when the portal asks for one. Stored in Mongo
+(`app_installs` collection) as a scrypt `salt:hash`, unique per email; the
+OTP is never persisted. Idempotent: re-installing with the same email
+returns the same `{ok: true}`, never overwrites the stored hash, and never
+reveals whether the email was already registered. Existing installs
+(anyone with a saved session) never see the screen.
 
 ## Admin control panel (`/admin`)
 
