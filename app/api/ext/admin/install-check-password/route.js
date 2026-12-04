@@ -6,6 +6,7 @@ import { AppInstall } from '@/lib/ext/models-misc';
 import { validateBody, extEnvelope, extError } from '@/lib/ext/validate';
 import { extRoute, requireSameOrigin } from '@/lib/ext/route';
 import { ADMIN_COOKIE } from '@/lib/ext/admin-cookie';
+import { recordAudit, AUDIT } from '@/lib/ext/audit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -63,10 +64,15 @@ export async function POST(req) {
         { status: 404, origin },
       );
     }
-    return json(
-      { matched: verifyPassword(checked.value.password, doc.passwordHash) },
-      { origin },
-    );
+    const matched = verifyPassword(checked.value.password, doc.passwordHash);
+    // Audit: record WHO checked WHICH email and the outcome — never the password.
+    void recordAudit({
+      action: AUDIT.ADMIN_PASSWORD_CHECK,
+      actor: session.username || 'admin',
+      targetEmail: checked.value.email,
+      meta: { matched },
+    });
+    return json({ matched }, { origin });
   } catch (err) {
     return extError(err, origin);
   }

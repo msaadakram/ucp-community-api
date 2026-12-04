@@ -5,6 +5,7 @@
  * candidate against that hash server-side and reveals only a boolean. */
 
 import { AppInstall } from '@/lib/ext/models-misc';
+import { recordAudit, AUDIT } from '@/lib/ext/audit';
 import { requireAdminPage, fmtDate } from '../admin-lib';
 import { Shell } from '../admin-shell';
 import { CopyButton, PasswordCheckForm } from './install-tools';
@@ -34,6 +35,12 @@ export default async function AdminInstallsPage({ searchParams }) {
   } catch (_) {
     // DB hiccup: render an empty table rather than a broken panel.
   }
+
+  void recordAudit({
+    action: AUDIT.ADMIN_INSTALLS_VIEW,
+    actor: username,
+    meta: { q, shown: rows.length, total },
+  });
 
   return (
     <Shell username={username} active="installs">
@@ -66,6 +73,7 @@ export default async function AdminInstallsPage({ searchParams }) {
             <th>Platform</th>
             <th>App</th>
             <th>Password hash (scrypt — not the password)</th>
+            <th>Support</th>
           </tr>
         </thead>
         <tbody>
@@ -82,11 +90,16 @@ export default async function AdminInstallsPage({ searchParams }) {
                 <code className="mono">{d.passwordHash}</code>
                 <CopyButton text={d.passwordHash} label="Copy hash" />
               </td>
+              <td>
+                <a className="btn ghost sm" href={`/admin/support/${encodeURIComponent(d.email)}`}>
+                  Support →
+                </a>
+              </td>
             </tr>
           ))}
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={5} className="muted">
+              <td colSpan={6} className="muted">
                 No registrations{q ? ' match this filter' : ' yet'}.
               </td>
             </tr>

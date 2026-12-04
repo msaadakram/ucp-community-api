@@ -49,7 +49,7 @@ while community routes keep working.
 | GET | `/api/ext/earn/verify/:token?key=` | 30/m | claims credits → `{success, credits}` |
 | GET | `/api/ext/earn/credits/:userId` | — | earn balance |
 | POST | `/api/ext/install/register` | 10/m | first-install registration `{email, password}` → 201 `{ok}` (scrypt-hashed, idempotent) |
-| POST | `/api/ext/admin/install-check-password` | admin | `{email, password}` → `{matched: boolean}` (verifies against hash; never reveals it) |
+| POST | `/api/ext/admin/install-check-password` | admin | `{email, password}` → `{matched: boolean}` (verifies against hash; never reveals it; audited) |
 | POST | `/api/ext/admin/login` | — | `{username, password}` → `{token}` (24h) |
 | POST | `/api/ext/admin/logout` | — | revoke Bearer token |
 | GET | `/api/ext/admin/sessions[ /:id]` | admin | paged cookie sessions (list hides jars) |
@@ -87,7 +87,9 @@ Login at `/admin/login` (cookie session, httpOnly, 24h). Pages:
 | `/admin/leaderboard` | inspect classmate scoping per course (read-only, no credits touched) |
 | `/admin/timetable` | search timetable rows, class-group counts |
 | `/admin/cookies` | paged OAuth sessions (**jars hidden in list**); per-row masked reveal + **copy masked jar**; per-row **Delete**; bulk **Purge all** / scoped per student |
-| `/admin/installs` | first-install registrations: email + timestamp + platform, copyable email / scrypt hash, server-side password-check tool (match / no match only — no plaintext password is stored or shown) |
+| `/admin/installs` | first-install registrations: email + timestamp + platform, copyable email / scrypt hash, server-side password-check tool (match / no match only — no plaintext password is stored or shown) + **Support →** |
+| `/admin/support/[email]` | read-only **support view** for one email: registration info + per-user audit trail. NOT a login as the user; no Microsoft/portal session, no secrets; every access is audited |
+| `/admin/audit` | append-only **audit log** (`audit_log` collection): registrations + admin actions, no secrets, newest first, filterable |
 | `DELETE /api/ext/admin/cookies[/:id]` | cookie + same-origin | delete one jar / purge vault (typed confirmation) |
 | `/admin/credits` | top-20 balances, student lookup, grant/revoke ±1000 |
 | `/admin/earn` | referral token inventory (active/claimed) |
