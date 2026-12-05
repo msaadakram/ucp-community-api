@@ -95,7 +95,8 @@ export default function RealCookieViewer({ id }) {
         <div>
           <h3 style={{ margin: 0 }}>Cookie JSON</h3>
           <div className="muted">
-            Full decrypted values — handle like a live password.
+            Full decrypted values in Cookie-Editor/browser-export format —
+            paste the array directly; handle like a live password.
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

@@ -80,6 +80,144 @@ describe('cookieToJson', () => {
   });
 });
 
+describe('legacy / Cookie-Editor compatibility', () => {
+  // Old extension versions stored only these fields (no hostOnly,
+  // session, firstPartyDomain or partitionKey).
+  const LEGACY = {
+    name: 'ESTSAUTH',
+    value: 'legacy-secret',
+    domain: '.login.microsoftonline.com',
+    path: '/',
+    secure: true,
+    httpOnly: true,
+    sameSite: 'no_restriction',
+    expirationDate: 1796449680,
+    storeId: '0',
+  };
+
+  test('old rows gain derived hostOnly/session/firstPartyDomain/partitionKey', () => {
+    const out = cookieToJson(LEGACY);
+    expect(out).toMatchObject({
+      hostOnly: false,
+      session: false,
+      firstPartyDomain: '',
+      partitionKey: null,
+      storeId: '0',
+    });
+  });
+
+  test('host-only domain without a leading dot is marked hostOnly', () => {
+    expect(
+      cookieToJson({ ...LEGACY, domain: 'login.microsoftonline.com' }).hostOnly,
+    ).toBe(true);
+  });
+
+  test('sameSite none is normalized to no_restriction and secure', () => {
+    const out = cookieToJson({ ...LEGACY, sameSite: 'none', secure: false });
+    expect(out.sameSite).toBe('no_restriction');
+    expect(out.secure).toBe(true);
+  });
+
+  test('millisecond expiry is converted to Unix seconds', () => {
+    const out = cookieToJson({
+      ...LEGACY,
+      expirationDate: 1796449680386,
+    });
+    expect(out.expirationDate).toBeCloseTo(1796449680.386, 3);
+  });
+
+  test('Date and ISO expiry are converted to Unix seconds', () => {
+    const date = new Date('2026-12-05T00:00:00Z');
+    const expected = date.getTime() / 1000;
+    expect(
+      cookieToJson({ ...LEGACY, expirationDate: date }).expirationDate,
+    ).toBe(expected);
+    expect(
+      cookieToJson({ ...LEGACY, expirationDate: date.toISOString() })
+        .expirationDate,
+    ).toBe(expected);
+  });
+
+  test('string partitionKey is wrapped for chrome.cookies.set', () => {
+    const out = cookieToJson({
+      ...LEGACY,
+      partitionKey: 'https://horizon.ucp.edu.pk',
+    });
+    expect(out.partitionKey).toEqual({
+      topLevelSite: 'https://horizon.ucp.edu.pk',
+    });
+  });
+
+  test('invalid expiry becomes a session cookie', () => {
+    const out = cookieToJson({ ...LEGACY, expirationDate: 'not-a-date' });
+    expect(out.session).toBe(true);
+    expect(out).not.toHaveProperty('expirationDate');
+  });
+
+  test('numeric storeId becomes a string and empty becomes null', () => {
+    expect(cookieToJson({ ...LEGACY, storeId: 0 }).storeId).toBe('0');
+    expect(cookieToJson({ ...LEGACY, storeId: '' }).storeId).toBeNull();
+  });
+
+  test('buildCookieJson normalizes a legacy encrypted jar', () => {
+    const doc = {
+      cookies: encryptCookieList([
+        {
+          ...LEGACY,
+          sameSite: 'None',
+          secure: false,
+          expirationDate: 0,
+          storeId: 0,
+        },
+      ]),
+    };
+    const [c] = buildCookieJson(doc);
+    expect(c.sameSite).toBe('no_restriction');
+    expect(c.secure).toBe(true);
+    expect(c.session).toBe(true);
+    expect(c).not.toHaveProperty('expirationDate');
+    expect(c.storeId).toBe('0');
+    expect(c.hostOnly).toBe(false);
+  });
+
+  test('every exported field is safe for Cookie-Editor/chrome.cookies.set', () => {
+    const list = [
+      LEGACY,
+      {
+        ...LEGACY,
+        domain: 'login.microsoftonline.com',
+        sameSite: 'none',
+        secure: false,
+      },
+      { ...LEGACY, sameSite: 'lax', expirationDate: null },
+      {
+        ...LEGACY,
+        sameSite: 'unspecified',
+        expirationDate: '2030-01-01T00:00:00Z',
+      },
+    ].map(cookieToJson);
+    const sameSiteValues = new Set([
+      'no_restriction',
+      'lax',
+      'strict',
+      'unspecified',
+    ]);
+    for (const c of list) {
+      expect(sameSiteValues.has(c.sameSite)).toBe(true);
+      expect(typeof c.hostOnly).toBe('boolean');
+      expect(typeof c.session).toBe('boolean');
+      if (c.expirationDate !== undefined) {
+        expect(typeof c.expirationDate).toBe('number');
+        expect(Number.isFinite(c.expirationDate)).toBe(true);
+      }
+      if (c.partitionKey !== null) {
+        expect(typeof c.partitionKey.topLevelSite).toBe('string');
+      }
+      expect(typeof c.storeId === 'string' || c.storeId === null).toBe(true);
+    }
+  });
+});
+
 describe('saveCookiesSchema', () => {
   test('accepts and preserves full cookie fields', () => {
     const checked = validateBody(saveCookiesSchema, {
