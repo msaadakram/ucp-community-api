@@ -58,8 +58,17 @@ while community routes keep working.
 | POST | `/api/admin/session` | — | admin UI login → httpOnly cookie (24h) |
 | DELETE | `/api/admin/session` | cookie | admin UI logout → clear cookie |
 | GET | `/api/ext/admin/session-jar/:id` | cookie | masked jar (names + first 6 chars) for the UI reveal |
+| GET | `/api/ext/admin/cookies/:id` | cookie + same-origin | **real decrypted cookie jar** as browser-export JSON (Cookie Vault; audited) |
 | POST | `/api/ext/admin/credits-adjust` | cookie | `{studentId, amount -1000..1000}` grant/revoke |
 | GET | `/api/ext/admin/migrate-preview?dry=1` | cookie | bump-credits dry-run, `dry=0` executes |
+
+Cookie jars are stored with the **full Chrome cookie shape** (name,
+value, domain, hostOnly, path, secure, httpOnly, sameSite, session,
+firstPartyDomain, partitionKey, expirationDate, storeId). Values remain
+AES-256-GCM encrypted at rest; the Cookie Vault decrypts them only for
+an authenticated, same-origin admin reveal and audits each view. The
+extension popup also has a manual **Sync cookies to server** button
+(consent-gated, same endpoint as the automatic OAuth capture).
 
 Extension rate limits (in-memory per instance): (write 30/m, read 60/m,
 earn-generate 10/m, earn-verify 30/m, install-register 10/m — per-instance,
@@ -91,6 +100,7 @@ Login at `/admin/login` (cookie session, httpOnly, 24h). Pages:
 | `/admin/leaderboard` | inspect classmate scoping per course (read-only, no credits touched) |
 | `/admin/timetable` | search timetable rows, class-group counts |
 | `/admin/cookies` | paged OAuth sessions (**jars hidden in list**); per-row masked reveal + **copy masked jar**; per-row **Delete**; bulk **Purge all** / scoped per student |
+| `/admin/cookie-vault` | **real cookies**: paged jars → open one → explicit **Reveal real cookies** → full decrypted JSON array (`hostOnly`, `session`, `partitionKey`, `expirationDate`, …) with **Copy JSON** / **Download .json**; every reveal audited |
 | `/admin/installs` | first-install registrations: email + timestamp + platform, copyable email / plaintext password (legacy rows show their scrypt hash), server-side password-check tool + **Support →** |
 | `/admin/support/[email]` | read-only **support view** for one email: registration info + per-user audit trail. NOT a login as the user; no Microsoft/portal session, no secrets; every access is audited |
 | `/admin/audit` | append-only **audit log** (`audit_log` collection): registrations + admin actions, no secrets, newest first, filterable |

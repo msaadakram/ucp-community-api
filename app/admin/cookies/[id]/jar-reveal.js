@@ -94,9 +94,9 @@ export default function JarReveal({ id }) {
         </button>
       ) : null}
       <div className="muted" style={{ marginTop: 8 }}>
-        Values are masked to the first 6 chars even after reveal — the copy
-        button copies only that masked data, never live cookie values. Full
-        bytes are only available via the API export with a Bearer token.
+        This inspector masks values. Use the{' '}
+        <a href={`/admin/cookie-vault/${id}`}>Cookie Vault</a> to reveal the
+        full real cookie JSON and copy it.
       </div>
     </div>
   );

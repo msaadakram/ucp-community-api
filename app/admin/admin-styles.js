@@ -164,6 +164,14 @@ export const styles = `
   .muted { color: var(--muted); font-size: 12.5px; }
   .pager { display: flex; gap: 10px; align-items: center; margin-top: 14px; font-size: 13px; color: var(--muted); }
   code.mono { font-family: var(--mono); font-size: 12px; background: #0d1418; border: 1px solid var(--line); padding: 2px 7px; border-radius: 6px; color: #bfe8ef; }
+  .json-box {
+    width: 100%; min-height: 260px; resize: vertical;
+    background: #081014; color: #bfe8ef;
+    border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+    padding: 14px; font-family: var(--mono); font-size: 12px;
+    line-height: 1.55; white-space: pre; overflow: auto;
+  }
+  .json-box:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   .row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 
   h1, h2, h3 { letter-spacing: -0.02em; }

@@ -24,7 +24,8 @@ export default async function AdminCookieDetailPage({ params }) {
 
   return (
     <Shell username={username} active="cookies">
-      <a href="/admin/cookies">← Back to sessions</a>
+      <a href="/admin/cookies">← Back to sessions</a>{' · '}
+      <a href={`/admin/cookie-vault/${String(s._id)}`}>View real cookies →</a>
       <h2 style={{ margin: '8px 0 4px' }}>Session inspector</h2>
       <div className="muted" style={{ marginBottom: 16 }}>
         Metadata is safe to show. Jar bytes stay server-side until you

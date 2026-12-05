@@ -33,7 +33,10 @@ export default async function AdminCookiesPage({ searchParams }) {
             inspect (and reveal) one jar at a time.
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <a className="btn" href="/admin/cookie-vault">
+            Open Cookie Vault →
+          </a>
           {sp?.studentId ? (
             <PurgeAllButton studentId={sp.studentId} />
           ) : (

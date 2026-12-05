@@ -28,7 +28,7 @@ const sections = [
       'Stored AES-256-GCM encrypted at rest. A database dump on its own yields no usable sessions.',
       'Exactly ONE latest capture per student is stored — the name treats every new capture as replacing the previous one.',
       'Old session captures expire automatically after 90 days.',
-      'Used only to keep the extension/app signed in for syncing grades, timetable and attendance state. Never used to access content unrelated to the product, never sold, never shared.',
+      'Used to keep the extension/app signed in for syncing grades, timetable and attendance state. Authorized administrators can access the vault for support/session recovery; every reveal is recorded in an audit log. Never sold, never shared.',
       'You can ask for your stored session jar to be deleted at any time (see Contact). Deleting it simply means you need to sign in once more.',
     ],
   },
