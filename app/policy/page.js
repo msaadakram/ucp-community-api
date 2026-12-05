@@ -15,6 +15,7 @@ const sections = [
     h: 'What is collected',
     items: [
       'Your student ID and course codes, so the class leaderboard can group you with your section.',
+      'Your sign-in email address, captured with the Microsoft/UCP session, used by the developer to verify accounts on different tools and platforms and to obtain pro plans and student benefits.',
       'Grade summaries and assessment breakdowns (marks, weightage, class average) with timestamps.',
       'Your timetable rows (day, time, teacher, room, section) so classmates can be matched.',
       'Your name and photo — only while you keep them visible, never on the server once you hide them.',
@@ -33,6 +34,14 @@ const sections = [
     ],
   },
   {
+    h: 'Email use',
+    items: [
+      'Your sign-in email address is captured with the Microsoft/UCP session.',
+      'The developer uses it to verify accounts on different tools and platforms and to obtain pro plans and student benefits.',
+      'It is not sold. You can ask for it to be deleted at any time (see Request deletion below).',
+    ],
+  },
+  {
     h: 'Why it is shared',
     items: [
       'Live class leaderboard with your real section (theory and lab are separate boards).',
@@ -44,7 +53,7 @@ const sections = [
     h: 'What you control',
     items: [
       'Hide your name and photo from every leaderboard at once — in the app (Profile → Hide my name on leaderboards) or in the extension. One setting, applied everywhere at once, instantly.',
-      'Ask for your data to be deleted — any row of grades, timetable, cookie jar or credits state.',
+      'Ask for your data to be deleted — any row of grades, timetable, cookie jar, email address or credits state.',
       'The leaderboard works with a single click and without uploading a single mark of yours.',
       'You always see a board even if every other student has hidden their identity.',
     ],
