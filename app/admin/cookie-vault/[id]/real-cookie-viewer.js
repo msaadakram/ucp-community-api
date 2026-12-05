@@ -97,6 +97,7 @@ export default function RealCookieViewer({ id }) {
           <div className="muted">
             Full decrypted values in Cookie-Editor/browser-export format —
             paste the array directly; handle like a live password.
+            Cookie-Editor only writes cookies for the active tab&apos;s site.
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

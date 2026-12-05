@@ -170,7 +170,9 @@ export default function JarReveal({ id }) {
         the full browser-export JSON array — the exact format Cookie-Editor
         and the <a href={`/admin/cookie-vault/${id}`}>Cookie Vault</a> use.
         Every reveal is audited. <strong>Copy masked</strong> copies only
-        the safe preview values.
+        the safe preview values. Cookie-Editor only writes cookies for the
+        active tab&apos;s site, so open the matching Microsoft/UCP page
+        before importing.
       </div>
     </div>
   );
